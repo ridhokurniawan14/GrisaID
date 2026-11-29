@@ -8,6 +8,15 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Middleware\EnsureClientIsResourceOwner as ClientScope;
 use App\Http\Controllers\Api\V1\MeController;
 use Laravel\Passport\Http\Middleware\CheckToken;
+use App\Http\Controllers\Api\V1\BrandingController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PhotoController;
+use App\Http\Controllers\Api\V1\CardController;
+use App\Http\Controllers\Api\V1\CorrectionController;
+use App\Http\Controllers\Api\V1\AnnouncementController;
+use App\Http\Controllers\Api\V1\GateController;
+use App\Http\Controllers\Api\V1\ContactsController;
+use App\Http\Controllers\Api\V1\TeacherController;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/ping', fn(Request $request) => response()->json([
@@ -16,8 +25,44 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         'time' => now()->toIso8601String(),
     ]))->middleware(ClientScope::class)->name('ping');
 
+    Route::get('/branding', BrandingController::class)->middleware('throttle:30,1')->name('branding');
+
     Route::middleware(['auth:api', CheckToken::using('me:read'), 'throttle:60,1'])->group(function () {
         Route::get('/me', MeController::class)->name('me');
+        Route::get('/me/profile', ProfileController::class)->name('me.profile');
+        Route::get('/me/photo', [PhotoController::class, 'show'])->name('me.photo');
+        Route::get('/me/photo/file', [PhotoController::class, 'file'])->name('me.photo.file');
+        Route::get('/me/card', [CardController::class, 'show'])->name('me.card');
+        Route::get('/me/card/template/{side}', [CardController::class, 'template'])->name('me.card.template');
+        Route::get('/me/corrections', [CorrectionController::class, 'index'])->name('me.corrections');
+        Route::get('/me/announcements', [AnnouncementController::class, 'index'])->name('me.announcements');
+        Route::get('/me/announcements/{id}/attachment', [AnnouncementController::class, 'attachment'])->whereNumber('id')->name('me.announcements.attachment');
+        Route::get('/me/roster', [ContactsController::class, 'roster']);
+        Route::get('/me/contacts', ContactsController::class);
+        Route::get('/me/gate-token', [GateController::class, 'token'])->name('me.gate-token');
+        Route::get('/me/teacher-profile', [TeacherController::class, 'profile']);
+        Route::get('/me/class-dashboard', [TeacherController::class, 'dashboard']);
+        Route::get('/me/class-attendance', [TeacherController::class, 'attendanceRecap']);
+        Route::get('/me/class-attendance/day', [TeacherController::class, 'attendanceDay']);
+    });
+    Route::middleware(['auth:api', CheckToken::using('gate:scan'), 'throttle:120,1'])->group(function () {
+        Route::post('/gate/scan', [GateController::class, 'scan'])->name('gate.scan');
+        Route::get('/gate/students', [GateController::class, 'search']);
+        Route::post('/gate/manual', [GateController::class, 'manual']);
+        Route::get('/gate/today', [GateController::class, 'today']);
+        Route::post('/gate/attendance/delete', [GateController::class, 'destroyMany']);
+        Route::get('/gate/classes', [GateController::class, 'classes']);
+        Route::get('/gate/summary', [GateController::class, 'summary']);
+        Route::get('/gate/report', [GateController::class, 'report']);
+        Route::get('/me/gate-status', [GateController::class, 'status']);
+    });
+    Route::middleware(['auth:api', CheckToken::using('profile:write'), 'throttle:5,60'])->group(function () {
+        Route::post('/me/photo', [PhotoController::class, 'store'])->name('me.photo.store');
+    });
+    Route::middleware(['auth:api', CheckToken::using('profile:write'), 'throttle:10,60'])->group(function () {
+        Route::post('/me/corrections', [CorrectionController::class, 'store'])->name('me.corrections.store');
+        Route::put('/me/roster/{uuid}/guardian', [TeacherController::class, 'saveGuardian']);
+        Route::put('/me/class-attendance/day', [TeacherController::class, 'markAttendance']);
     });
 
     Route::middleware(ClientScope::using('students:read'))->group(function () {

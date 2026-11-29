@@ -15,6 +15,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use \App\Filament\Concerns\SearchFromUrl;
 
 class ListStudents extends ListRecords
 {

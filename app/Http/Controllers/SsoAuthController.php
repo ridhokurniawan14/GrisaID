@@ -107,6 +107,7 @@ class SsoAuthController extends Controller
         $user->forceFill(['password' => Hash::make($request->input('password')), 'must_change_password' => false])->save();
         $request->session()->regenerate();
 
-        return redirect()->intended(route('sso.home'))->with('status', 'Password diperbarui.');
+        $fallback = $user->account_type === 'staff' ? route('sso.home') : config('grisa.kad_url');
+        return redirect()->intended($fallback)->with('status', 'Password diperbarui.');
     }
 }

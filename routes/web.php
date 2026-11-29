@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\SsoAuthController;
 use Illuminate\Support\Facades\Route;
+use App\Models\StudentPhoto;
+use App\Support\StudentPhotoService;
+use App\Models\DataCorrectionRequest;
+use App\Support\DataCorrectionService;
 
 Route::get('/', function () {
     return view('welcome');
@@ -17,3 +21,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/keluar', [SsoAuthController::class, 'logout'])->name('sso.logout');
     Route::get('/akun', [SsoAuthController::class, 'home'])->name('sso.home');
 });
+Route::get('/staff/student-photo/{photo}', function (StudentPhoto $photo) {
+    abort_unless(auth()->user()?->account_type === 'staff' && StudentPhotoService::disk()->exists($photo->path), 404);
+    return StudentPhotoService::disk()->response($photo->path, null, ['Cache-Control' => 'private, no-store']);
+})->middleware('auth')->name('staff.student-photo');
+
+Route::get('/staff/correction-kk/{req}', function (DataCorrectionRequest $req) {
+    abort_unless(auth()->user()?->account_type === 'staff' && $req->kk_path && DataCorrectionService::disk()->exists($req->kk_path), 404);
+    return DataCorrectionService::disk()->response($req->kk_path, null, ['Cache-Control' => 'private, no-store']);
+})->middleware('auth')->name('staff.correction-kk');

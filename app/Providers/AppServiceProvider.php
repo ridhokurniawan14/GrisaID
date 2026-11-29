@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
             'academic-years:read' => 'Membaca data tahun ajaran',
             'me:read' => 'Membaca identitas pengguna',
             'bills:read' => 'Membaca status tagihan',
+            'profile:write' => 'Mengunggah foto dan mengajukan perbaikan data sendiri',
+            'gate:scan' => 'Memindai QR absensi gerbang (petugas)',
         ]);
 
         Passport::tokensExpireIn(CarbonInterval::hours(2));

@@ -20,6 +20,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -30,48 +31,72 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile(\App\Filament\Pages\EditProfile::class)
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
             ->colors([
                 'primary' => Color::Amber,
             ])
+            ->favicon(function (): ?string {
+                try {
+                    $path = \App\Models\SchoolSetting::current()->logo_path;
+
+                    return $path && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
+                        ? '/storage/' . ltrim($path, '/')
+                        : null;
+                } catch (\Throwable) {
+                    return null;
+                }
+            })
+            ->databaseNotifications()
+            ->brandLogo(fn() => view('filament.brand'))
+            ->brandLogoHeight('2.5rem')
+            ->sidebarCollapsibleOnDesktop()
+            ->globalSearch(\App\Support\Search\SchoolSearchProvider::class)
             ->navigation(function (NavigationBuilder $builder) use ($panel): NavigationBuilder {
-                // Urutan grup (atas → bawah). Grup yang tidak tercantum ditaruh sebelum "Pengaturan".
-                $groupOrder = ['Data Master', 'Akademik', 'Integrasi', 'Pengaturan'];
-                // Urutan menu di dalam grup (label). Yang tidak tercantum ikut di bawahnya, urut navigationSort.
-                $itemOrder = [
-                    'Siswa',
-                    'Guru',
-                    'Wali Kelas',
-                    'Kelas',
-                    'Jurusan',
-                    'Tahun Ajaran',
-                    'Pengguna',
-                    'Peran & Hak Akses',
-                    'Pengaturan Lembaga',
-                    'Log Aktivitas',
+                // Urutan grup & menu ditulis eksplisit berdasarkan LABEL menu. Menu yang tidak tercantum
+                // tidak hilang: ditaruh di grup "Lainnya" paling bawah.
+                $layout = [
+                    'Data Master' => ['Siswa', 'Guru', 'Kelas', 'Wali Kelas', 'Jurusan', 'Tahun Ajaran', 'Persetujuan Foto', 'Template Kartu', 'Perbaikan Data'],
+                    'Informasi' => ['Pengumuman'],
+                    'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Laporan Absensi'],
+                    'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Log Aktivitas'],
                 ];
+
                 $all = collect([...$panel->getResources(), ...$panel->getPages()])
                     ->filter(fn(string $c): bool => ! method_exists($c, 'shouldRegisterNavigation') || $c::shouldRegisterNavigation())
                     ->flatMap(fn(string $c): array => $c::getNavigationItems())
-                    ->filter(fn($item): bool => $item->isVisible());
+                    ->filter(fn($item): bool => $item->isVisible())
+                    ->keyBy(fn($item): string => (string) $item->getLabel());
 
-                $rank = function ($item) use ($itemOrder): array {
-                    $pos = array_search((string) $item->getLabel(), $itemOrder, true);
+                $used = [];
+                $groups = [];
 
-                    return [$pos === false ? 999 : $pos, (int) ($item->getSort() ?? 500), (string) $item->getLabel()];
-                };
-                // Menu tanpa grup (Dasbor, dll.) paling atas.
-                $builder->items($all->filter(fn($i): bool => blank($i->getGroup()))->sortBy($rank)->values()->all());
+                foreach ($layout as $title => $labels) {
+                    $items = [];
+                    foreach ($labels as $label) {
+                        if ($all->has($label)) {
+                            $items[] = $all->get($label)->group(null);
+                            $used[] = $label;
+                        }
+                    }
+                    if ($items !== []) {
+                        $groups[] = NavigationGroup::make($title)->items($items);
+                    }
+                }
 
-                $groups = $all->filter(fn($i): bool => filled($i->getGroup()))
-                    ->groupBy(fn($i): string => (string) $i->getGroup())
-                    ->sortBy(function ($items, string $title) use ($groupOrder): int {
-                        $pos = array_search($title, $groupOrder, true);
+                $rest = $all->reject(fn($item, string $label): bool => in_array($label, $used, true));
 
-                        return $title === 'Pengaturan' ? 1000 : ($pos === false ? 500 : $pos);
-                    })
-                    ->map(fn($items, string $title) => NavigationGroup::make($title)->items($items->sortBy($rank)->values()->all()))
-                    ->values()
-                    ->all();
+                // Dasbor (dan menu tanpa daftar) paling atas; sisanya yang tak dikenal di grup "Lainnya".
+                $top = $rest->filter(fn($i): bool => $i->getLabel() === 'Dasbor')->values()->all();
+                $others = $rest->reject(fn($i): bool => $i->getLabel() === 'Dasbor')->values()->all();
+
+                $builder->items($top);
+
+                if ($others !== []) {
+                    $groups[] = NavigationGroup::make('Lainnya')->items($others);
+                }
 
                 return $builder->groups($groups);
             })
@@ -84,10 +109,6 @@ class AdminPanelProvider extends PanelProvider
             ])
 
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

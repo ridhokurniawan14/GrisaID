@@ -6,6 +6,7 @@ use App\Filament\Actions\ImportTeachersAction;
 use App\Filament\Resources\Teachers\TeacherResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use \App\Filament\Concerns\SearchFromUrl;
 
 class ListTeachers extends ListRecords
 {
