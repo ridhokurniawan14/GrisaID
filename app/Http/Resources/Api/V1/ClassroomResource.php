@@ -21,6 +21,7 @@ class ClassroomResource extends JsonResource
             ]),
             'academic_year' => $this->whenLoaded('academicYear', fn() => $this->academicYear->code),
             'students_count' => $this->whenCounted('enrollments'),
+            'homeroom_teacher' => $this->resource->getAttribute('homeroom_name'),
         ];
     }
 }
