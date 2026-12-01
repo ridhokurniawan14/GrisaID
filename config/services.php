@@ -35,4 +35,6 @@ return [
         ],
     ],
 
+    'portal' => ['url' => env('PORTAL_URL', 'https://portal.smkpgri1giri.sch.id/')],
+
 ];

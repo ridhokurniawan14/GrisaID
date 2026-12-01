@@ -4,9 +4,11 @@ namespace App\Http\Resources\Api\V1;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 /**
- * Sengaja TIDAK mengekspos alamat, tanggal lahir, dan data sensitif Dapodik.
+ * Sengaja TIDAK mengekspos alamat dan data sensitif Dapodik.
+ * Tanggal lahir diekspos hanya untuk pencocokan pada halaman cek tagihan GrisaPay (bukan untuk ditampilkan).
  * Tambahkan field hanya bila aplikasi konsumen benar-benar membutuhkannya.
  *
  * @mixin \App\Models\Student
@@ -22,6 +24,7 @@ class StudentResource extends JsonResource
             'name' => $this->full_name,
             'gender' => $this->gender->value,
             'phone' => $this->phone,
+            'birth_date' => $this->birth_date ? Carbon::parse($this->birth_date)->format('Y-m-d') : null,
             'entry_year' => $this->entry_year,
             'status' => $this->status->value,
 

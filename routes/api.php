@@ -14,8 +14,10 @@ use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\CardController;
 use App\Http\Controllers\Api\V1\CorrectionController;
 use App\Http\Controllers\Api\V1\AnnouncementController;
+use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\GateController;
 use App\Http\Controllers\Api\V1\ContactsController;
+use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\TeacherController;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -44,6 +46,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('/me/class-dashboard', [TeacherController::class, 'dashboard']);
         Route::get('/me/class-attendance', [TeacherController::class, 'attendanceRecap']);
         Route::get('/me/class-attendance/day', [TeacherController::class, 'attendanceDay']);
+        Route::get('me/leaves', [LeaveController::class, 'index']);
+        Route::post('me/leaves', [LeaveController::class, 'store']);
+        Route::delete('me/leaves/{id}', [LeaveController::class, 'destroy'])->whereNumber('id');
+        Route::get('me/leaves/{id}/letter', [LeaveController::class, 'letter'])->whereNumber('id');
+        Route::get('/me/calendar', [CalendarController::class, 'index']);
     });
     Route::middleware(['auth:api', CheckToken::using('gate:scan'), 'throttle:120,1'])->group(function () {
         Route::post('/gate/scan', [GateController::class, 'scan'])->name('gate.scan');
@@ -59,8 +66,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:api', CheckToken::using('profile:write'), 'throttle:5,60'])->group(function () {
         Route::post('/me/photo', [PhotoController::class, 'store'])->name('me.photo.store');
     });
+    // throttle:max,MENIT — 10 per 60 MENIT hanya untuk pengajuan perbaikan data (jarang dipakai).
     Route::middleware(['auth:api', CheckToken::using('profile:write'), 'throttle:10,60'])->group(function () {
         Route::post('/me/corrections', [CorrectionController::class, 'store'])->name('me.corrections.store');
+    });
+    // Aksi wali kelas yang wajar dilakukan berulang (tandai sakit/izin per siswa, lengkapi nomor WA ortu): 120 per menit.
+    Route::middleware(['auth:api', CheckToken::using('profile:write'), 'throttle:120,1'])->group(function () {
         Route::put('/me/roster/{uuid}/guardian', [TeacherController::class, 'saveGuardian']);
         Route::put('/me/class-attendance/day', [TeacherController::class, 'markAttendance']);
     });

@@ -7,9 +7,7 @@ use App\Support\StudentPhotoService;
 use App\Models\DataCorrectionRequest;
 use App\Support\DataCorrectionService;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn () => redirect()->away(config('services.portal.url')));
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [SsoAuthController::class, 'showLogin'])->name('login');   // nama "login" dipakai Passport untuk mengarahkan tamu

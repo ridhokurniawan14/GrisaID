@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Filament\Resources\AcademicEvents;
+
+use App\Filament\Resources\AcademicEvents\Pages\ManageAcademicEvents;
+use App\Models\AcademicEvent;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+/** Kalender akademik: libur, ujian, kegiatan. Agenda "hari tidak efektif" tidak dihitung dalam rekap absensi. */
+class AcademicEventResource extends Resource
+{
+    protected static ?string $model = AcademicEvent::class;
+    protected static ?string $recordTitleAttribute = 'title';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    public static function getModelLabel(): string
+    {
+        return 'Agenda';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'Kalender Akademik';
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Data Master';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 6;
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('title')->label('Nama agenda')->required()->maxLength(150)->columnSpanFull(),
+            Select::make('type')->label('Jenis')
+                ->options(fn (): array => collect(AcademicEvent::TYPES)->map(fn (array $t): string => $t['label'])->all())
+                ->required()->live()
+                ->afterStateUpdated(fn ($state, Set $set) => $set('is_holiday', AcademicEvent::TYPES[$state]['holiday'] ?? false)),
+            Toggle::make('is_holiday')->label('Hari tidak efektif')->helperText('Absensi tidak dihitung pada tanggal ini (tidak ada alpa).')->inline(false),
+            DatePicker::make('start_date')->label('Mulai')->required()->live()
+                ->afterStateUpdated(fn ($state, Get $get, Set $set) => $get('end_date') ?: $set('end_date', $state)),
+            DatePicker::make('end_date')->label('Sampai')->required()->afterOrEqual('start_date')
+                ->helperText('Sama dengan tanggal mulai bila hanya satu hari.'),
+            Textarea::make('description')->label('Keterangan')->rows(2)->maxLength(500)->columnSpanFull(),
+        ])->columns(2);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('title')->label('Agenda')->searchable()->wrap(),
+                TextColumn::make('type')->label('Jenis')->badge()
+                    ->formatStateUsing(fn (string $state): string => AcademicEvent::TYPES[$state]['label'] ?? $state),
+                TextColumn::make('start_date')->label('Mulai')->date('d M Y')->sortable(),
+                TextColumn::make('end_date')->label('Sampai')->date('d M Y')->sortable(),
+                IconColumn::make('is_holiday')->label('Tidak efektif')->boolean(),
+            ])
+            ->defaultSort('start_date', 'desc')
+            ->recordActions([EditAction::make(), DeleteAction::make()]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageAcademicEvents::route('/')];
+    }
+}

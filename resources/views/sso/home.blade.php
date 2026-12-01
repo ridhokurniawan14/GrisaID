@@ -10,7 +10,9 @@
 </head>
 
 <body>
+    @include('sso.backdrop')
     <main class="card">
+        @include('sso.logo')
         <div class="brand">Grisa<span>ID</span></div>
         <p class="sub">Kamu sudah masuk.</p>
 

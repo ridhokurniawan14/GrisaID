@@ -93,8 +93,9 @@ final class GateReportService
     public static function isSchoolDay(string $date): bool
     {
         $days = array_map('intval', (array) config('grisa.school_days', [1, 2, 3, 4, 5]));
+        $day = Carbon::parse($date);
 
-        return in_array(Carbon::parse($date)->dayOfWeekIso, $days, true);
+        return in_array($day->dayOfWeekIso, $days, true) && ! \App\Models\AcademicEvent::isHoliday($day->toDateString());
     }
 
     /** @return list<array<string, mixed>> */
