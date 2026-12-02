@@ -60,7 +60,17 @@ class AcademicEventResource extends Resource
             DatePicker::make('start_date')->label('Mulai')->required()->live()
                 ->afterStateUpdated(fn ($state, Get $get, Set $set) => $get('end_date') ?: $set('end_date', $state)),
             DatePicker::make('end_date')->label('Sampai')->required()->afterOrEqual('start_date')
-                ->helperText('Sama dengan tanggal mulai bila hanya satu hari.'),
+                ->helperText('Sama dengan tanggal mulai bila hanya satu hari.')
+                ->rules([fn (Get $get, $record): \Closure => function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                    if (! $get('start_date') || ! $value || ! $get('type')) {
+                        return;
+                    }
+
+                    $c = AcademicEvent::conflict((string) $get('start_date'), (string) $value, (string) $get('type'), (bool) $get('is_holiday'), $record?->id);
+                    if ($c) {
+                        $fail("Bertabrakan dengan \"{$c->title}\" ({$c->start_date->format('d M Y')} – {$c->end_date->format('d M Y')}).");
+                    }
+                }]),
             Textarea::make('description')->label('Keterangan')->rows(2)->maxLength(500)->columnSpanFull(),
         ])->columns(2);
     }

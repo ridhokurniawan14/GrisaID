@@ -52,6 +52,28 @@ class AcademicEvent extends Model
         return isset(static::holidayDates()[$date]);
     }
 
+    /** Jenis yang tidak boleh bertumpuk dengan agenda penting lain pada tanggal yang sama. */
+    public const EXCLUSIVE = ['ujian', 'rapor'];
+
+    /**
+     * Agenda lain yang bertabrakan: ujian/rapor tidak boleh tumpang tindih dengan ujian/rapor lain maupun hari libur.
+     * Kegiatan/lainnya boleh berdampingan dengan apa pun (mis. upacara pada hari libur nasional); libur dengan libur dianggap satu blok.
+     */
+    public static function conflict(string $start, string $end, string $type, bool $holiday, ?int $ignoreId = null): ?self
+    {
+        $mine = in_array($type, self::EXCLUSIVE, true);
+        if (! $mine && ! $holiday) {
+            return null;
+        }
+
+        return static::query()->whereDate('start_date', '<=', $end)->whereDate('end_date', '>=', $start)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->where(fn ($q) => $mine
+                ? $q->whereIn('type', self::EXCLUSIVE)->orWhere('is_holiday', true)
+                : $q->whereIn('type', self::EXCLUSIVE))
+            ->orderBy('start_date')->first();
+    }
+
     public function typeInfo(): array
     {
         return self::TYPES[$this->type] ?? self::TYPES['lainnya'];

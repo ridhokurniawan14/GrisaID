@@ -16,87 +16,39 @@ final class DataQuality
     /** @return array<string, array{label: string, hint: string, level: string, apply: Closure}> */
     public static function checks(): array
     {
-        $blank = fn(Builder $q, string $col): Builder => $q->where(fn($w) => $w->whereNull($col)->orWhereRaw("trim({$col}) = ''"));
+        $blank = fn (Builder $q, string $col): Builder => $q->where(fn ($w) => $w->whereNull($col)->orWhereRaw("trim({$col}) = ''"));
 
         return [
-            'nisn_kosong' => [
-                'label' => 'NISN kosong',
-                'hint' => 'Tanpa NISN siswa tidak bisa login dan tidak bisa dicek tagihannya.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $blank($q, 'nisn')
-            ],
-            'nisn_format' => [
-                'label' => 'NISN bukan 10 angka',
-                'hint' => 'NISN harus tepat 10 digit angka.',
-                'level' => 'penting',
+            'nisn_kosong' => ['label' => 'NISN kosong', 'hint' => 'Tanpa NISN siswa tidak bisa login dan tidak bisa dicek tagihannya.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $blank($q, 'nisn')],
+            'nisn_format' => ['label' => 'NISN bukan 10 angka', 'hint' => 'NISN harus tepat 10 digit angka.', 'level' => 'penting',
                 'apply' => function (Builder $q) {
                     $q->whereNotNull('nisn');
 
                     return $q->getConnection()->getDriverName() === 'pgsql'
                         ? $q->whereRaw("nisn !~ '^[0-9]{10}$'")
                         : $q->whereRaw('length(nisn) <> 10');
-                }
-            ],
-            'tgl_lahir_kosong' => [
-                'label' => 'Tanggal lahir kosong',
-                'hint' => 'Dipakai sebagai password awal, cek tagihan, dan wajib di Dapodik.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $q->whereNull('birth_date')
-            ],
-            'tgl_lahir_janggal' => [
-                'label' => 'Tanggal lahir janggal',
-                'hint' => 'Usia di luar 11–25 tahun: kemungkinan salah ketik tahun.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $q->whereNotNull('birth_date')->where(fn($w) => $w->whereDate('birth_date', '>', now()->subYears(11))->orWhereDate('birth_date', '<', now()->subYears(25)))
-            ],
-            'tempat_lahir_kosong' => [
-                'label' => 'Tempat lahir kosong',
-                'hint' => 'Wajib di Dapodik.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $blank($q, 'birth_place')
-            ],
-            'alamat_kosong' => [
-                'label' => 'Alamat kosong',
-                'hint' => 'Wajib di Dapodik.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $blank($q, 'address')
-            ],
-            'ortu_kosong' => [
-                'label' => 'Nama ayah/ibu belum ada',
-                'hint' => 'Minimal salah satu nama ayah atau ibu harus terisi.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $q->whereDoesntHave('guardians', fn($g) => $g->whereIn('relation', ['ayah', 'ibu'])->whereNotNull('name')->whereRaw("trim(name) <> ''"))
-            ],
-            'tanpa_kelas' => [
-                'label' => 'Belum punya kelas (tahun ajaran aktif)',
-                'hint' => 'Siswa aktif tetapi tidak ada penempatan kelas.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $q->whereDoesntHave('currentEnrollment')
-            ],
-            'ganda' => [
-                'label' => 'Kemungkinan data ganda',
-                'hint' => 'Ada siswa lain dengan nama dan tanggal lahir yang sama.',
-                'level' => 'penting',
-                'apply' => fn(Builder $q) => $q->whereNotNull('birth_date')->whereRaw('exists (select 1 from students s2 where s2.id <> students.id and s2.deleted_at is null and s2.birth_date = students.birth_date and lower(trim(s2.full_name)) = lower(trim(students.full_name)))')
-            ],
-            'nis_kosong' => [
-                'label' => 'NIPD (NIS) kosong',
-                'hint' => 'Nomor induk sekolah; biasanya terisi dari Dapodik.',
-                'level' => 'disarankan',
-                'apply' => fn(Builder $q) => $blank($q, 'nis')
-            ],
-            'wa_ortu_kosong' => [
-                'label' => 'Nomor WA orang tua kosong',
-                'hint' => 'Dibutuhkan wali kelas untuk menagih lewat WA (Dapodik tidak punya data ini).',
-                'level' => 'disarankan',
-                'apply' => fn(Builder $q) => $q->whereDoesntHave('guardians', fn($g) => $g->whereNotNull('whatsapp')->whereRaw("trim(whatsapp) <> ''"))
-            ],
-            'hp_siswa_kosong' => [
-                'label' => 'Nomor HP siswa kosong',
-                'hint' => 'Cadangan bila nomor orang tua tidak ada.',
-                'level' => 'disarankan',
-                'apply' => fn(Builder $q) => $blank($q, 'phone')
-            ],
+                }],
+            'tgl_lahir_kosong' => ['label' => 'Tanggal lahir kosong', 'hint' => 'Dipakai sebagai password awal, cek tagihan, dan wajib di Dapodik.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $q->whereNull('birth_date')],
+            'tgl_lahir_janggal' => ['label' => 'Tanggal lahir janggal', 'hint' => 'Usia di luar 11–25 tahun: kemungkinan salah ketik tahun.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $q->whereNotNull('birth_date')->where(fn ($w) => $w->whereDate('birth_date', '>', now()->subYears(11))->orWhereDate('birth_date', '<', now()->subYears(25)))],
+            'tempat_lahir_kosong' => ['label' => 'Tempat lahir kosong', 'hint' => 'Wajib di Dapodik.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $blank($q, 'birth_place')],
+            'alamat_kosong' => ['label' => 'Alamat kosong', 'hint' => 'Wajib di Dapodik.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $blank($q, 'address')],
+            'ortu_kosong' => ['label' => 'Nama ayah/ibu belum ada', 'hint' => 'Minimal salah satu nama ayah atau ibu harus terisi.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $q->whereDoesntHave('guardians', fn ($g) => $g->whereIn('relation', ['ayah', 'ibu'])->whereNotNull('name')->whereRaw("trim(name) <> ''"))],
+            'tanpa_kelas' => ['label' => 'Belum punya kelas (tahun ajaran aktif)', 'hint' => 'Siswa aktif tetapi tidak ada penempatan kelas.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $q->whereDoesntHave('currentEnrollment')],
+            'ganda' => ['label' => 'Kemungkinan data ganda', 'hint' => 'Ada siswa lain dengan nama dan tanggal lahir yang sama.', 'level' => 'penting',
+                'apply' => fn (Builder $q) => $q->whereNotNull('birth_date')->whereRaw('exists (select 1 from students s2 where s2.id <> students.id and s2.deleted_at is null and s2.birth_date = students.birth_date and lower(trim(s2.full_name)) = lower(trim(students.full_name)))')],
+            'nis_kosong' => ['label' => 'NIPD (NIS) kosong', 'hint' => 'Nomor induk sekolah; biasanya terisi dari Dapodik.', 'level' => 'disarankan',
+                'apply' => fn (Builder $q) => $blank($q, 'nis')],
+            'wa_ortu_kosong' => ['label' => 'Nomor WA orang tua kosong', 'hint' => 'Dibutuhkan wali kelas untuk menagih lewat WA (Dapodik tidak punya data ini).', 'level' => 'disarankan',
+                'apply' => fn (Builder $q) => $q->whereDoesntHave('guardians', fn ($g) => $g->whereNotNull('whatsapp')->whereRaw("trim(whatsapp) <> ''"))],
+            'hp_siswa_kosong' => ['label' => 'Nomor HP siswa kosong', 'hint' => 'Cadangan bila nomor orang tua tidak ada.', 'level' => 'disarankan',
+                'apply' => fn (Builder $q) => $blank($q, 'phone')],
         ];
     }
 
@@ -120,7 +72,7 @@ final class DataQuality
         return self::base()->where(function (Builder $w) use ($checks): void {
             foreach ($checks as $c) {
                 if ($c['level'] === 'penting') {
-                    $w->orWhere(fn(Builder $x) => $c['apply']($x));
+                    $w->orWhere(fn (Builder $x) => $c['apply']($x));
                 }
             }
         });
@@ -146,50 +98,39 @@ final class DataQuality
         $issues = self::issuesQuery()->count();
 
         return [
-            'total' => $total,
-            'issues' => $issues,
-            'ready' => $total - $issues,
+            'total' => $total, 'issues' => $issues, 'ready' => $total - $issues,
             'percent' => $total > 0 ? (int) floor(($total - $issues) / $total * 100) : 100,
             'counts' => $counts,
         ];
     }
 
-    /** Daftar kekurangan satu siswa (hubungan guardians & kolom harus sudah dimuat). @return list<string> */
+    public const FIELD_LABELS = [
+        'nisn' => 'NISN', 'nisn_format' => 'NISN tidak 10 angka', 'nis' => 'NIPD', 'birth_date' => 'Tgl lahir', 'birth_date_odd' => 'Tgl lahir janggal',
+        'birth_place' => 'Tempat lahir', 'address' => 'Alamat', 'parents' => 'Nama ortu', 'wa' => 'WA ortu', 'phone' => 'HP siswa',
+    ];
+
+    /** Kunci kekurangan satu siswa yang bisa dilengkapi lewat modal (hubungan guardians harus sudah dimuat). @return list<string> */
+    public static function missingKeys(Student $s): array
+    {
+        $k = [];
+        $blank = fn ($v) => $v === null || trim((string) $v) === '';
+        $rel = fn ($g): string => $g->relation instanceof \BackedEnum ? (string) $g->relation->value : (string) $g->relation; // kolom bisa di-cast enum
+
+        if ($blank($s->nisn)) { $k[] = 'nisn'; } elseif (! preg_match('/^\d{10}$/', (string) $s->nisn)) { $k[] = 'nisn_format'; }
+        if ($blank($s->nis)) { $k[] = 'nis'; }
+        if ($s->birth_date === null) { $k[] = 'birth_date'; } elseif ($s->birth_date->gt(now()->subYears(11)) || $s->birth_date->lt(now()->subYears(25))) { $k[] = 'birth_date_odd'; }
+        if ($blank($s->birth_place)) { $k[] = 'birth_place'; }
+        if ($blank($s->address)) { $k[] = 'address'; }
+        if (! $s->guardians->contains(fn ($g) => in_array($rel($g), ['ayah', 'ibu'], true) && ! $blank($g->name))) { $k[] = 'parents'; }
+        if (! $s->guardians->contains(fn ($g) => ! $blank($g->whatsapp))) { $k[] = 'wa'; }
+        if ($blank($s->phone)) { $k[] = 'phone'; }
+
+        return $k;
+    }
+
+    /** Daftar kekurangan (label) satu siswa. @return list<string> */
     public static function missing(Student $s): array
     {
-        $m = [];
-        $blank = fn($v) => $v === null || trim((string) $v) === '';
-
-        if ($blank($s->nisn)) {
-            $m[] = 'NISN';
-        } elseif (! preg_match('/^\d{10}$/', (string) $s->nisn)) {
-            $m[] = 'NISN tidak 10 angka';
-        }
-        if ($blank($s->nis)) {
-            $m[] = 'NIPD';
-        }
-        if ($s->birth_date === null) {
-            $m[] = 'Tgl lahir';
-        } elseif ($s->birth_date->gt(now()->subYears(11)) || $s->birth_date->lt(now()->subYears(25))) {
-            $m[] = 'Tgl lahir janggal';
-        }
-        if ($blank($s->birth_place)) {
-            $m[] = 'Tempat lahir';
-        }
-        if ($blank($s->address)) {
-            $m[] = 'Alamat';
-        }
-        $rel = fn($g): string => $g->relation instanceof \BackedEnum ? (string) $g->relation->value : (string) $g->relation; // kolom bisa di-cast enum
-        if (! $s->guardians->contains(fn($g) => in_array($rel($g), ['ayah', 'ibu'], true) && ! $blank($g->name))) {
-            $m[] = 'Nama ortu';
-        }
-        if (! $s->guardians->contains(fn($g) => ! $blank($g->whatsapp))) {
-            $m[] = 'WA ortu';
-        }
-        if ($blank($s->phone)) {
-            $m[] = 'HP siswa';
-        }
-
-        return $m;
+        return array_map(fn (string $k): string => self::FIELD_LABELS[$k], self::missingKeys($s));
     }
 }

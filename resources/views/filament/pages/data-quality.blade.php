@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     @php
-        $tone = fn($n, $level) => $n === 0 ? 'success' : ($level === 'penting' ? 'danger' : 'warning');
+        $tone = fn ($n, $level) => $n === 0 ? 'success' : ($level === 'penting' ? 'danger' : 'warning');
         $pct = $summary['percent'];
     @endphp
 
@@ -12,15 +12,9 @@
         <x-filament::section>
             <div style="font-size:.8rem;opacity:.7">Siap disetor ke Dapodik</div>
             <div style="font-size:1.9rem;font-weight:800">{{ $pct }}<span style="font-size:1rem">%</span></div>
-            <div
-                style="height:6px;border-radius:999px;background:rgba(127,127,127,.25);margin-top:.4rem;overflow:hidden">
-                <div style="height:100%;width:{{ $pct }}%;background:#10b981"></div>
-            </div>
-            <div style="font-size:.75rem;opacity:.7;margin-top:.35rem">
-                {{ number_format($summary['ready'], 0, ',', '.') }} siswa tanpa masalah “penting”</div>
-            <div style="margin-top:.6rem"><x-filament::button size="sm" icon="heroicon-o-arrow-down-tray"
-                    wire:click="exportDapodik" wire:loading.attr="disabled" wire:target="exportDapodik">Ekspor Excel
-                    untuk operator Dapodik</x-filament::button></div>
+            <div style="height:6px;border-radius:999px;background:rgba(127,127,127,.25);margin-top:.4rem;overflow:hidden"><div style="height:100%;width:{{ $pct }}%;background:#10b981"></div></div>
+            <div style="font-size:.75rem;opacity:.7;margin-top:.35rem">{{ number_format($summary['ready'], 0, ',', '.') }} siswa tanpa masalah “penting”</div>
+            <div style="margin-top:.6rem"><x-filament::button size="sm" icon="heroicon-o-arrow-down-tray" wire:click="exportDapodik" wire:loading.attr="disabled" wire:target="exportDapodik">Ekspor Excel untuk operator Dapodik</x-filament::button></div>
         </x-filament::section>
         <x-filament::section>
             <div style="font-size:.8rem;opacity:.7">Perlu dilengkapi</div>
@@ -36,10 +30,8 @@
                     @php $n = $summary['counts'][$key]; @endphp
                     <button type="button" wire:click="$set('check', '{{ $key }}')"
                         style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;text-align:left;padding:.5rem .65rem;border-radius:.6rem;border:1px solid {{ $check === $key ? 'rgb(245,158,11)' : 'rgba(127,127,127,.25)' }};background:{{ $check === $key ? 'rgba(245,158,11,.1)' : 'transparent' }};cursor:pointer;color:inherit">
-                        <span style="font-size:.85rem">{{ $c['label'] }}<br><span
-                                style="font-size:.7rem;opacity:.6">{{ $c['level'] === 'penting' ? 'Penting' : 'Disarankan' }}</span></span>
-                        <x-filament::badge
-                            :color="$tone($n, $c['level'])">{{ $n === 0 ? '✓' : number_format($n, 0, ',', '.') }}</x-filament::badge>
+                        <span style="font-size:.85rem">{{ $c['label'] }}<br><span style="font-size:.7rem;opacity:.6">{{ $c['level'] === 'penting' ? 'Penting' : 'Disarankan' }}</span></span>
+                        <x-filament::badge :color="$tone($n, $c['level'])">{{ $n === 0 ? '✓' : number_format($n, 0, ',', '.') }}</x-filament::badge>
                     </button>
                 @endforeach
             </div>
@@ -52,8 +44,7 @@
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
                 <input type="search" wire:model.live.debounce.400ms="search" placeholder="Cari nama atau NISN"
                     style="flex:1;min-width:180px;padding:.5rem .7rem;border-radius:.6rem;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit">
-                <x-filament::button color="gray" icon="heroicon-o-arrow-down-tray" wire:click="download"
-                    wire:loading.attr="disabled" wire:target="download">Unduh Excel</x-filament::button>
+                <x-filament::button color="gray" icon="heroicon-o-arrow-down-tray" wire:click="download" wire:loading.attr="disabled" wire:target="download">Unduh Excel</x-filament::button>
             </div>
 
             @if ($students->isEmpty())
@@ -63,31 +54,28 @@
                     <table style="width:100%;border-collapse:collapse;font-size:.85rem">
                         <thead>
                             <tr style="text-align:left;opacity:.7;font-size:.75rem">
-                                <th style="padding:.4rem">Nama</th>
-                                <th style="padding:.4rem">Kelas</th>
-                                <th style="padding:.4rem">NISN</th>
-                                <th style="padding:.4rem">Yang perlu dilengkapi</th>
-                                <th></th>
+                                <th style="padding:.4rem">Nama</th><th style="padding:.4rem">Kelas</th><th style="padding:.4rem">NISN</th><th style="padding:.4rem">Yang perlu dilengkapi</th><th></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($students as $s)
                                 <tr style="border-top:1px solid rgba(127,127,127,.2)">
                                     <td style="padding:.5rem .4rem;font-weight:600">{{ $s->full_name }}</td>
-                                    <td style="padding:.5rem .4rem">
-                                        {{ $s->currentEnrollment?->classroom?->name ?? '—' }}</td>
-                                    <td style="padding:.5rem .4rem;font-variant-numeric:tabular-nums">
-                                        {{ $s->nisn ?: '—' }}</td>
+                                    <td style="padding:.5rem .4rem">{{ $s->currentEnrollment?->classroom?->name ?? '—' }}</td>
+                                    <td style="padding:.5rem .4rem;font-variant-numeric:tabular-nums">{{ $s->nisn ?: '—' }}</td>
                                     <td style="padding:.5rem .4rem">
                                         <div style="display:flex;gap:.25rem;flex-wrap:wrap">
                                             @foreach (\App\Support\DataQuality::missing($s) as $m)
-                                                <x-filament::badge size="sm"
-                                                    color="warning">{{ $m }}</x-filament::badge>
+                                                <x-filament::badge size="sm" color="warning">{{ $m }}</x-filament::badge>
                                             @endforeach
                                         </div>
                                     </td>
-                                    <td style="padding:.5rem .4rem;text-align:right"><x-filament::link
-                                            :href="$editUrl($s)">Lengkapi</x-filament::link></td>
+                                    <td style="padding:.5rem .4rem;text-align:right;white-space:nowrap">
+                                        @if (count(\App\Support\DataQuality::missingKeys($s)))
+                                            <x-filament::button size="xs" wire:click="mountAction('fix', { student: {{ $s->id }} })">Lengkapi</x-filament::button>
+                                        @endif
+                                        <x-filament::link :href="$editUrl($s)" size="xs" style="margin-left:.5rem;opacity:.75">Form lengkap</x-filament::link>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
