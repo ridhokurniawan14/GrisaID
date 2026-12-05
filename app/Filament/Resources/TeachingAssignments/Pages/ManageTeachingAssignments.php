@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Filament\Resources\TeachingAssignments\Pages;
+
+use App\Filament\Resources\TeachingAssignments\TeachingAssignmentResource;
+use App\Models\Semester;
+use App\Support\AssignmentImporter;
+use App\Support\ScheduleTemplates;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ManageRecords;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+class ManageTeachingAssignments extends ManageRecords
+{
+    protected static string $resource = TeachingAssignmentResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ActionGroup::make([
+                Action::make('template')->label('Unduh template Excel')->icon('heroicon-o-arrow-down-tray')->action(fn () => ScheduleTemplates::assignments()),
+                Action::make('import')->label('Impor dari Excel')->icon('heroicon-o-arrow-up-tray')
+                    ->modalHeading('Impor beban mengajar')
+                    ->modalDescription('Pakai template. Guru boleh ditulis dengan kode (mis. IN) atau nama. Petunjuk ada di lembar "Petunjuk".')
+                    ->modalSubmitActionLabel('Proses')
+                    ->schema([
+                        FileUpload::make('file')->label('Berkas .xlsx')->required()->disk('local')->directory('tmp-imports')->visibility('private')
+                            ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(4096),
+                        Toggle::make('auto_subject')->label('Buat mapel baru otomatis bila belum ada')->default(false),
+                        Toggle::make('check_only')->label('Periksa saja, jangan simpan dulu')->default(true),
+                    ])
+                    ->action(function (array $data): void {
+                        $sem = Semester::current();
+                        if (! $sem) {
+                            Notification::make()->danger()->title('Belum ada semester berjalan')->send();
+
+                            return;
+                        }
+
+                        $check = (bool) ($data['check_only'] ?? true);
+
+                        try {
+                            $r = (new AssignmentImporter())->import(Storage::disk('local')->path($data['file']), $sem, (bool) ($data['auto_subject'] ?? false), $check);
+                        } catch (Throwable $e) {
+                            report($e);
+                            Notification::make()->danger()->title('Berkas tidak bisa dibaca')->body('Pastikan berkas .xlsx dari template.')->send();
+
+                            return;
+                        } finally {
+                            Storage::disk('local')->delete($data['file']);
+                        }
+
+                        $body = ($check ? 'Hasil pemeriksaan (belum disimpan): ' : 'Tersimpan: ')."{$r['created']} baru, {$r['updated']} diperbarui."
+                            .($r['newSubjects'] ? "\nMapel baru: ".implode(', ', array_slice($r['newSubjects'], 0, 8)).(count($r['newSubjects']) > 8 ? ' …' : '') : '')
+                            .($r['errors'] ? "\n\nKesalahan:\n".implode("\n", array_slice($r['errors'], 0, 12)).(count($r['errors']) > 12 ? "\n… dan ".(count($r['errors']) - 12).' lainnya' : '') : '');
+
+                        Notification::make()->title($r['errors'] ? 'Selesai dengan catatan' : ($check ? 'Berkas siap diimpor' : 'Impor selesai'))
+                            ->body($body)->color($r['errors'] ? 'warning' : 'success')->persistent()->send();
+                    }),
+            ])->label('Excel')->icon('heroicon-o-ellipsis-vertical')->button()->color('gray'),
+
+            CreateAction::make()->mutateDataUsing(fn (array $data): array => $data + ['semester_id' => Semester::current()?->id]),
+        ];
+    }
+}
