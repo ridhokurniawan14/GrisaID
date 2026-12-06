@@ -24,6 +24,7 @@ final class ScheduleSolver
 
     private array $cls = [];   // [kelas][hari][pos] => id blok | -1 kosong | -2 terkunci
     private array $tch = [];   // [guru][hari][pos]
+    private array $tchX = [];  // [guru][hari][pos] => blok kedua (mengajar 2 kelas bersamaan, hanya mapel 'par')
     private array $blocks = []; // id => [a, len, day, start, class, teacher, heavy]
     private array $aDay = [];  // [penugasan][hari] => jumlah blok
     private array $clsDay = []; // [kelas][hari] => jumlah jam terisi
@@ -81,7 +82,7 @@ final class ScheduleSolver
 
     private function reset(): void
     {
-        $this->cls = $this->tch = $this->aDay = $this->clsDay = $this->tchDay = $this->lastEvict = [];
+        $this->cls = $this->tch = $this->tchX = $this->aDay = $this->clsDay = $this->tchDay = $this->lastEvict = [];
         $this->blocks = [];
 
         foreach ($this->fixed as [$c, $t, $d, $p]) {
@@ -94,7 +95,7 @@ final class ScheduleSolver
         $id = 0;
         foreach ($this->assignments as $a => $as) {
             foreach ($as['blocks'] as $len) {
-                $this->blocks[$id++] = ['a' => $a, 'len' => (int) $len, 'day' => null, 'start' => null, 'class' => $as['class'], 'teacher' => $as['teacher'], 'heavy' => (bool) ($as['heavy'] ?? false)];
+                $this->blocks[$id++] = ['a' => $a, 'len' => (int) $len, 'day' => null, 'start' => null, 'class' => $as['class'], 'teacher' => $as['teacher'], 'heavy' => (bool) ($as['heavy'] ?? false), 'par' => $as['par'] ?? null];
             }
         }
     }
@@ -222,7 +223,15 @@ final class ScheduleSolver
                         $evict[$x] = true;
                     }
                     if ($y >= 0) {
-                        $evict[$y] = true;
+                        $x2 = $this->tchX[$b['teacher']][$d][$i] ?? -1;
+                        $shared = $b['par'] !== null && $this->blocks[$y]['par'] === $b['par'] && $x2 === -1;
+
+                        if (! $shared) {
+                            $evict[$y] = true;
+                            if ($x2 >= 0) {
+                                $evict[$x2] = true;
+                            }
+                        }
                     }
                 }
 
@@ -273,6 +282,15 @@ final class ScheduleSolver
             $score += 1.6;
         }
 
+        // mapel yang boleh paralel (mis. PJOK): lebih disukai bergabung dengan kelas lain yang sedang diajar guru yang sama
+        if ($b['par'] !== null) {
+            for ($i = $s; $i < $e; $i++) {
+                if (($this->tch[$t][$d][$i] ?? -1) >= 0) {
+                    $score -= 1.5;
+                }
+            }
+        }
+
         // blok dari penugasan yang sama jangan di hari bersebelahan
         foreach ([$d - 1, $d + 1] as $dd) {
             if (($this->aDay[$b['a']][$dd] ?? 0) > 0) {
@@ -291,12 +309,16 @@ final class ScheduleSolver
 
         for ($i = $s; $i < $s + $b['len']; $i++) {
             $this->cls[$b['class']][$d][$i] = $bid;
-            $this->tch[$b['teacher']][$d][$i] = $bid;
+            if (($this->tch[$b['teacher']][$d][$i] ?? -1) >= 0) {
+                $this->tchX[$b['teacher']][$d][$i] = $bid; // bergabung (jam guru tidak bertambah)
+            } else {
+                $this->tch[$b['teacher']][$d][$i] = $bid;
+                $this->tchDay[$b['teacher']][$d] = ($this->tchDay[$b['teacher']][$d] ?? 0) + 1;
+            }
         }
 
         $this->aDay[$b['a']][$d] = ($this->aDay[$b['a']][$d] ?? 0) + 1;
         $this->clsDay[$b['class']][$d] = ($this->clsDay[$b['class']][$d] ?? 0) + $b['len'];
-        $this->tchDay[$b['teacher']][$d] = ($this->tchDay[$b['teacher']][$d] ?? 0) + $b['len'];
     }
 
     private function unplace(int $bid): void
@@ -310,12 +332,22 @@ final class ScheduleSolver
         $d = $b['day'];
         for ($i = $b['start']; $i < $b['start'] + $b['len']; $i++) {
             $this->cls[$b['class']][$d][$i] = -1;
-            $this->tch[$b['teacher']][$d][$i] = -1;
+            $t = $b['teacher'];
+
+            if (($this->tch[$t][$d][$i] ?? -1) === $bid) {
+                $next = $this->tchX[$t][$d][$i] ?? -1;
+                $this->tch[$t][$d][$i] = $next;
+                $this->tchX[$t][$d][$i] = -1;
+                if ($next === -1) {
+                    $this->tchDay[$t][$d]--;
+                }
+            } elseif (($this->tchX[$t][$d][$i] ?? -1) === $bid) {
+                $this->tchX[$t][$d][$i] = -1;
+            }
         }
 
         $this->aDay[$b['a']][$d]--;
         $this->clsDay[$b['class']][$d] -= $b['len'];
-        $this->tchDay[$b['teacher']][$d] -= $b['len'];
         $b['day'] = $b['start'] = null;
     }
 

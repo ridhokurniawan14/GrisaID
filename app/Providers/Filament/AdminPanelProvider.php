@@ -58,7 +58,8 @@ class AdminPanelProvider extends PanelProvider
                 // Urutan grup & menu ditulis eksplisit berdasarkan LABEL menu. Menu yang tidak tercantum
                 // tidak hilang: ditaruh di grup "Lainnya" paling bawah.
                 $layout = [
-                    'Data Master' => ['Siswa', 'Guru', 'Kelas', 'Wali Kelas', 'Jurusan', 'Tahun Ajaran', 'Persetujuan Foto', 'Template Kartu', 'Perbaikan Data'],
+                    'Data Master' => ['Siswa', 'Guru', 'Kelas', 'Wali Kelas', 'Jurusan', 'Tahun Ajaran', 'Persetujuan Foto', 'Template Kartu', 'Perbaikan Data', 'Kualitas Data'],
+                    'Akademik' => ['Kalender Akademik', 'Semester', 'Jam Pelajaran', 'Mata Pelajaran', 'Kode & Ketersediaan Guru', 'Beban Mengajar', 'Pembuat Jadwal', 'Jadwal Pelajaran'],
                     'Informasi' => ['Pengumuman'],
                     'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Laporan Absensi'],
                     'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Log Aktivitas'],

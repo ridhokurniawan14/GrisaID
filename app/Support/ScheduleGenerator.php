@@ -118,7 +118,7 @@ final class ScheduleGenerator
         foreach ($assignments as $a) {
             $rem = $a->hours - ($done[$a->classroom_id.'|'.$a->subject_id.'|'.$a->teacher_id] ?? 0);
             if ($rem > 0) {
-                $input[$a->id] = ['class' => $a->classroom_id, 'teacher' => $a->teacher_id, 'blocks' => ScheduleSolver::splitHours($rem, $rem === $a->hours ? $a->blocks : null), 'heavy' => $a->hours >= 4];
+                $input[$a->id] = ['class' => $a->classroom_id, 'teacher' => $a->teacher_id, 'blocks' => ScheduleSolver::splitHours($rem, $rem === $a->hours ? $a->blocks : null), 'heavy' => $a->hours >= 4, 'par' => $a->subject?->allow_parallel ? $a->subject_id : null];
             }
         }
 

@@ -91,7 +91,7 @@ class SchedulePrintController extends Controller
         foreach ($days as $iso) {
             $pattern = $patterns->first(fn (BellPattern $p): bool => in_array($iso, array_map('intval', $p->days ?? []), true));
             $periods = $pattern ? $pattern->periods->values() : collect();
-            $by = $entries->where('day', $iso)->keyBy('bell_period_id');
+            $by = $entries->where('day', $iso)->groupBy('bell_period_id');
             $cells = [];
             $i = 0;
 
@@ -106,18 +106,23 @@ class SchedulePrintController extends Controller
                     continue;
                 }
 
-                $e = $by->get($p->id);
+                $grp = $by->get($p->id);
+                $e = $grp?->first();
                 $span = 1;
                 $last = $time;
+                $sig = fn ($g): string => $g->map(fn (ScheduleEntry $x): string => $x->subject_id.'|'.$x->teacher_id.'|'.$x->classroom_id)->sort()->implode(',');
 
                 if ($e) {
-                    $key = $e->subject_id.'|'.$e->teacher_id.'|'.$e->classroom_id;
-                    while (($n = $periods->get($i + $span)) && ! $n->is_break && ($f = $by->get($n->id)) && $f->subject_id.'|'.$f->teacher_id.'|'.$f->classroom_id === $key) {
+                    $key = $sig($grp);
+                    while (($n = $periods->get($i + $span)) && ! $n->is_break && ($f = $by->get($n->id)) && $sig($f) === $key) {
                         $last = substr((string) $n->end_time, 0, 5);
                         $span++;
                     }
                     $time = substr((string) $p->start_time, 0, 5).'–'.$last;
-                    [$main, $sub] = $text($e);
+                    // dua kelas bersamaan (mis. PJOK digabung): tampil berdampingan "X AKL + X TJKT 1"
+                    $texts = $grp->map(fn (ScheduleEntry $x): array => $text($x));
+                    $main = $texts->pluck(0)->unique()->implode(' + ');
+                    $sub = $texts->pluck(1)->unique()->filter()->implode(' / ');
                 }
 
                 $cells[] = ['type' => 'lesson', 'label' => $p->label, 'time' => $time, 'span' => $span, 'main' => $main ?? '', 'sub' => $sub ?? '', 'filled' => (bool) $e];

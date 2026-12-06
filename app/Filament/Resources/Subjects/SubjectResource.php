@@ -50,6 +50,7 @@ class SubjectResource extends Resource
             TextInput::make('short_name')->label('Singkatan')->maxLength(30)->helperText('Tampil di kotak jadwal, mis. B. Indonesia'),
             TextInput::make('code')->label('Kode (opsional)')->maxLength(20)->unique(ignoreRecord: true),
             Toggle::make('is_active')->label('Aktif')->default(true)->inline(false),
+            Toggle::make('allow_parallel')->label('Boleh digabung 2 kelas')->inline(false)->helperText('Satu guru boleh mengajar mapel ini di 2 kelas pada jam yang sama (mis. PJOK).'),
         ])->columns(2);
     }
 
@@ -61,6 +62,7 @@ class SubjectResource extends Resource
                 TextColumn::make('short_name')->label('Singkatan'),
                 TextColumn::make('code')->label('Kode'),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
+                IconColumn::make('allow_parallel')->label('Gabung 2 kelas')->boolean(),
             ])
             ->defaultSort('name')
             ->recordActions([

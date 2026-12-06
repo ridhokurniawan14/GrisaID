@@ -46,22 +46,32 @@
                                 <tr>
                                     <td style="font-weight:700;text-align:center;opacity:.7">{{ $i + 1 }}</td>
                                     @foreach ($days as $iso => $d)
-                                        @php $p = $d['lessons'][$i] ?? null; $e = $p ? $entries->get($iso.'-'.$p->id) : null; @endphp
+                                        @php $p = $d['lessons'][$i] ?? null; $grp = $p ? $entries->get($iso.'-'.$p->id) : null; $e = $grp?->first(); @endphp
                                         <td style="vertical-align:top">
                                             @if (! $p)
                                                 <div style="min-height:62px;border-radius:.6rem;background:rgba(127,127,127,.07)"></div>
                                             @else
-                                                @php $click = $mode === 'kelas' ? "mountAction('cell', { day: {$iso}, period: {$p->id} })" : null; @endphp
+                                                @php
+                                                    $click = $mode === 'kelas'
+                                                        ? "mountAction('cell', { day: {$iso}, period: {$p->id} })"
+                                                        : ($teacherId && (! $grp || $grp->count() < 2) ? "mountAction('cellGuru', { day: {$iso}, period: {$p->id}, id: 0 })" : null);
+                                                @endphp
                                                 <div @if ($click) wire:click="{{ $click }}" @endif
                                                      style="position:relative;min-height:62px;border-radius:.6rem;padding:.35rem .5rem;border:1px solid rgba(127,127,127,.3);{{ $e ? 'background:rgba(99,102,241,.12);' : '' }}{{ $click ? 'cursor:pointer' : '' }}">
                                                     <div style="font-size:.65rem;opacity:.6">{{ substr((string) $p->start_time, 0, 5) }}–{{ substr((string) $p->end_time, 0, 5) }}</div>
-                                                    @if ($e)
-                                                        <div style="font-size:.8rem;font-weight:700;line-height:1.15">{{ $mode === 'guru' ? $e->classroom?->name : $e->subject?->label() }}</div>
-                                                        <div style="font-size:.7rem;opacity:.75;line-height:1.15">{{ $mode === 'guru' ? $e->subject?->label() : $e->teacher?->full_name }}</div>
-                                                        @if ($mode === 'kelas')
-                                                            <button type="button" wire:click.stop="mountAction('clear', { id: {{ $e->id }} })" title="Kosongkan" style="position:absolute;top:2px;right:6px;opacity:.55;font-size:.9rem">×</button>
-                                                        @endif
-                                                    @elseif ($mode === 'kelas')
+                                                    @if ($mode === 'kelas' && $e)
+                                                        <div style="font-size:.8rem;font-weight:700;line-height:1.15">{{ $e->subject?->label() }}</div>
+                                                        <div style="font-size:.7rem;opacity:.75;line-height:1.15">{{ $e->teacher?->full_name }}</div>
+                                                        <button type="button" wire:click.stop="mountAction('clear', { id: {{ $e->id }} })" title="Kosongkan" style="position:absolute;top:2px;right:6px;opacity:.55;font-size:.9rem">×</button>
+                                                    @elseif ($mode === 'guru' && $grp)
+                                                        @foreach ($grp as $g)
+                                                            <div wire:click.stop="mountAction('cellGuru', { day: {{ $iso }}, period: {{ $p->id }}, id: {{ $g->id }} })" style="position:relative;cursor:pointer;padding-right:14px;{{ ! $loop->first ? 'margin-top:.2rem;padding-top:.2rem;border-top:1px dashed rgba(127,127,127,.4);' : '' }}">
+                                                                <div style="font-size:.8rem;font-weight:700;line-height:1.15">{{ $g->classroom?->name }}</div>
+                                                                <div style="font-size:.7rem;opacity:.75;line-height:1.15">{{ $g->subject?->label() }}</div>
+                                                                <button type="button" wire:click.stop="mountAction('clear', { id: {{ $g->id }} })" title="Kosongkan" style="position:absolute;top:0;right:0;opacity:.55;font-size:.9rem">×</button>
+                                                            </div>
+                                                        @endforeach
+                                                    @elseif ($mode === 'kelas' || $teacherId)
                                                         <div style="opacity:.35;font-size:1.1rem">+</div>
                                                     @endif
                                                 </div>

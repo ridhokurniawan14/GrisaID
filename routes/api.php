@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\GateController;
 use App\Http\Controllers\Api\V1\ContactsController;
 use App\Http\Controllers\Api\V1\LeaveController;
+use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\TeacherController;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -51,6 +52,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::delete('me/leaves/{id}', [LeaveController::class, 'destroy'])->whereNumber('id');
         Route::get('me/leaves/{id}/letter', [LeaveController::class, 'letter'])->whereNumber('id');
         Route::get('/me/calendar', [CalendarController::class, 'index']);
+        Route::get('me/schedule', [ScheduleController::class, 'show']);
     });
     Route::middleware(['auth:api', CheckToken::using('gate:scan'), 'throttle:120,1'])->group(function () {
         Route::post('/gate/scan', [GateController::class, 'scan'])->name('gate.scan');

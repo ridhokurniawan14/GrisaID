@@ -8,7 +8,7 @@ class Subject extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'allow_parallel' => 'boolean'];
 
     public function label(): string
     {
