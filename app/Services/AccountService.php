@@ -59,8 +59,12 @@ final class AccountService
             }
 
             User::query()->forceCreate([
-                'name' => $t->full_name, 'email' => $email, 'password' => $this->tempHash($password),
-                'account_type' => 'teacher', 'teacher_id' => $t->id, 'must_change_password' => true,
+                'name' => $t->full_name,
+                'email' => $email,
+                'password' => $this->tempHash($password),
+                'account_type' => 'teacher',
+                'teacher_id' => $t->id,
+                'must_change_password' => true,
             ]);
             $r['dibuat']++;
         });
@@ -102,8 +106,13 @@ final class AccountService
             }
 
             User::query()->forceCreate([
-                'name' => $s->full_name, 'email' => "{$nisn}@siswa.grisa.local", 'username' => $nisn, 'password' => $this->tempHash($password),
-                'account_type' => 'student', 'student_id' => $s->id, 'must_change_password' => true,
+                'name' => $s->full_name,
+                'email' => "{$nisn}@siswa.grisa.local",
+                'username' => $nisn,
+                'password' => $this->tempHash($password),
+                'account_type' => 'student',
+                'student_id' => $s->id,
+                'must_change_password' => true,
             ]);
             $r['dibuat']++;
         });
@@ -127,7 +136,8 @@ final class AccountService
         $password = $birth->format('dmY');
         DB::transaction(function () use ($user, $password): void {
             $user->forceFill(['password' => $this->tempHash($password), 'must_change_password' => true])->save();
-            $user->tokens()->each->revoke(); // semua sesi aplikasi dicabut
+            // $user->tokens()->each->revoke(); // semua sesi aplikasi dicabut
+            $user->tokens()->get()->each(fn($token) => $token->revoke()); // semua sesi aplikasi dicabut
         });
 
         activity('akun')->performedOn($user)->causedBy(auth()->user())->log("Reset password {$user->name}");

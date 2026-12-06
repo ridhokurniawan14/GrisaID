@@ -59,16 +59,17 @@ class AdminPanelProvider extends PanelProvider
                 // tidak hilang: ditaruh di grup "Lainnya" paling bawah.
                 $layout = [
                     'Data Master' => ['Siswa', 'Guru', 'Kelas', 'Wali Kelas', 'Jurusan', 'Tahun Ajaran', 'Persetujuan Foto', 'Template Kartu', 'Perbaikan Data', 'Kualitas Data'],
-                    'Akademik' => ['Kalender Akademik', 'Semester', 'Jam Pelajaran', 'Mata Pelajaran', 'Kode & Ketersediaan Guru', 'Beban Mengajar', 'Pembuat Jadwal', 'Jadwal Pelajaran'],
+                    'Akademik' => ['Kalender Akademik', 'Semester', 'Jam Pelajaran', 'Mata Pelajaran', 'Kode & Ketersediaan Guru', 'Beban Mengajar', 'Pembuat Jadwal', 'Jadwal Pelajaran', 'Jurnal Guru', 'Pantauan Jurnal', 'Pertanyaan Ulasan Guru', 'Periode Ulasan Guru'],
                     'Informasi' => ['Pengumuman'],
                     'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Laporan Absensi'],
-                    'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Log Aktivitas'],
+                    'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Peran', 'Penugasan Peran', 'Log Aktivitas'],
                 ];
 
                 $all = collect([...$panel->getResources(), ...$panel->getPages()])
                     ->filter(fn(string $c): bool => ! method_exists($c, 'shouldRegisterNavigation') || $c::shouldRegisterNavigation())
                     ->flatMap(fn(string $c): array => $c::getNavigationItems())
                     ->filter(fn($item): bool => $item->isVisible())
+                    ->filter(fn($item): bool => \App\Support\Rbac::allowsLabel(auth()->user(), (string) $item->getLabel()))
                     ->keyBy(fn($item): string => (string) $item->getLabel());
 
                 $used = [];
@@ -123,6 +124,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\PanelPermission::class,
             ]);
     }
 }

@@ -46,6 +46,7 @@
             <button type="submit" class="ghost">Keluar</button>
         </form>
     </main>
+    @include('sso.password-toggle')
 </body>
 
 </html>

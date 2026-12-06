@@ -15,12 +15,16 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 class User extends Authenticatable implements OAuthenticatable, FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+
+    /** Peran & hak akses selalu memakai guard web (juga saat dicek dari token API). */
+    protected $guard_name = 'web';
 
     /**
      * Get the attributes that should be cast.
@@ -39,7 +43,12 @@ class User extends Authenticatable implements OAuthenticatable, FilamentUser, Ha
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->account_type === 'staff';
+        if ($this->account_type === 'staff') {
+            return true;
+        }
+
+        return $this->account_type === 'teacher'
+            && $this->hasAnyRole(['waka_kurikulum', 'waka_kesiswaan', 'waka_humas', 'waka_sarpras', 'superadmin']);
     }
 
     // --- 2FA aplikasi authenticator (panel admin) ---

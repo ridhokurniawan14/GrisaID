@@ -18,8 +18,12 @@ use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\GateController;
 use App\Http\Controllers\Api\V1\ContactsController;
 use App\Http\Controllers\Api\V1\LeaveController;
+use App\Http\Controllers\Api\V1\AlertController;
+use App\Http\Controllers\Api\V1\JournalController;
+use App\Http\Controllers\Api\V1\JournalMonitorController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\TeacherController;
+use App\Http\Controllers\Api\V1\TeacherReviewController;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/ping', fn(Request $request) => response()->json([
@@ -53,6 +57,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('me/leaves/{id}/letter', [LeaveController::class, 'letter'])->whereNumber('id');
         Route::get('/me/calendar', [CalendarController::class, 'index']);
         Route::get('me/schedule', [ScheduleController::class, 'show']);
+        Route::get('me/alerts', [AlertController::class, 'index']);
+        Route::post('me/alerts/{id}/handle', [AlertController::class, 'handle'])->whereNumber('id');
+        Route::get('me/journal', [JournalController::class, 'today']);
+        Route::get('me/journal/history', [JournalController::class, 'history']);
+        Route::post('me/journal', [JournalController::class, 'store']);
+        Route::get('me/journal/monitor', [JournalMonitorController::class, 'index']);
+        Route::get('me/reviews', [TeacherReviewController::class, 'index']);
+        Route::post('me/reviews', [TeacherReviewController::class, 'store']);
+        Route::get('me/reviews/mine', [TeacherReviewController::class, 'mine']);
+        Route::get('me/reviews/overview', [TeacherReviewController::class, 'overview']);
+        Route::get('me/reviews/teacher/{id}', [TeacherReviewController::class, 'teacher']);
     });
     Route::middleware(['auth:api', CheckToken::using('gate:scan'), 'throttle:120,1'])->group(function () {
         Route::post('/gate/scan', [GateController::class, 'scan'])->name('gate.scan');

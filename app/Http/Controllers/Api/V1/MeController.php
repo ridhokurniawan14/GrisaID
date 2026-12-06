@@ -31,7 +31,17 @@ class MeController extends Controller
             'student' => null,
             'teacher' => null,
             'classrooms' => [],
+            'roles' => [],
+            'permissions' => [],
         ];
+
+        // Peran & hak akses (Spatie) — dipakai GrisaKAD untuk menentukan menu/fitur yang tampil.
+        if (method_exists($user, 'getRoleNames')) {
+            $out['roles'] = $user->getRoleNames()->values()->all();
+            $out['permissions'] = $user->hasRole((string) config('rbac.superadmin', 'superadmin'))
+                ? array_keys((array) config('rbac.permissions'))
+                : $user->getAllPermissions()->pluck('name')->values()->all();
+        }
 
         if ($user->student_id && ($s = Student::query()->find($user->student_id))) {
             $class = $year ? DB::table('student_enrollments as e')->join('classrooms as c', 'c.id', '=', 'e.classroom_id')

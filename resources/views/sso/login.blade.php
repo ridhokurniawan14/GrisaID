@@ -56,6 +56,7 @@
                 }, 300); // isian otomatis browser/pengelola sandi
         })();
     </script>
+    @include('sso.password-toggle')
 </body>
 
 </html>
