@@ -33,6 +33,10 @@ return [
         'activity.view' => ['Pengaturan', 'Melihat log aktivitas'],
         'reviews.manage' => ['Akademik', 'Kelola pertanyaan & periode ulasan guru'],
         'reviews.view' => ['Akademik', 'Melihat hasil ulasan semua guru'],
+        'reports.handle' => ['Akademik', 'Kelola kategori laporan & laporan yang masuk'],
+        'reports.view' => ['Akademik', 'Melihat laporan yang masuk'],
+        'discipline.manage' => ['Akademik', 'Kelola disiplin siswa'],
+        'discipline.view' => ['Akademik', 'Melihat data disiplin siswa']
     ],
 
     'labels' => [
@@ -67,6 +71,12 @@ return [
         'Penugasan Peran' => 'roles.manage',
         'Pertanyaan Ulasan Guru' => 'reviews.manage',
         'Periode Ulasan Guru' => 'reviews.manage',
+        'Pengecualian Jurnal' => 'schedule.manage',
+        'Rekap Ketidakhadiran Mapel' => 'journals.view',
+        'Penugasan Piket' => 'gate.manage',
+        'Kategori Laporan' => 'reports.handle',
+        'Jenis Poin' => 'discipline.manage',
+        'Tingkat SP' => 'discipline.manage'
     ],
 
     'roles' => [

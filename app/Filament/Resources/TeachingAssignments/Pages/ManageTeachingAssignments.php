@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TeachingAssignments\Pages;
 
 use App\Filament\Resources\TeachingAssignments\TeachingAssignmentResource;
+use App\Models\Classroom;
 use App\Models\ScheduleEntry;
 use App\Models\Semester;
 use App\Models\TeachingAssignment;
@@ -12,7 +13,9 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
@@ -26,6 +29,92 @@ class ManageTeachingAssignments extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('copySemester')->label('Salin dari semester lain')->icon('heroicon-o-document-duplicate')->color('gray')
+                ->modalHeading('Salin beban mengajar dari semester lain')
+                ->modalDescription('Tahun ajaran sama (mis. Ganjil → Genap): kelas dicocokkan dengan nama yang sama. Beda tahun ajaran: kelas naik tingkat (X → XI, XI → XII; kelas XII tidak disalin) lalu dicocokkan dengan nama kelas di tahun ajaran sekarang. Setelah disalin, guru dan jam masih bisa diubah.')
+                ->modalSubmitActionLabel('Proses')
+                ->schema([
+                    Select::make('source')->label('Salin dari semester')->required()
+                        ->options(fn(): array => Semester::query()->with('academicYear')->where('id', '!=', Semester::current()?->id)->orderByDesc('id')->get()
+                            ->mapWithKeys(fn(Semester $s): array => [$s->id => trim(($s->academicYear?->name ?? '') . ' · ' . $s->name, ' ·')])->all())
+                        ->default(fn() => Semester::query()->where('id', '<', Semester::current()?->id ?? 0)->max('id')),
+                    Toggle::make('overwrite')->label('Timpa beban yang sudah ada (guru & jam)')->default(false),
+                    Toggle::make('check_only')->label('Periksa saja, jangan simpan dulu')->default(true),
+                ])
+                ->action(function (array $data): void {
+                    $sem = Semester::current();
+                    $src = Semester::query()->find($data['source'] ?? 0);
+                    if (! $sem || ! $src) {
+                        Notification::make()->danger()->title('Semester tidak ditemukan')->send();
+
+                        return;
+                    }
+
+                    $check = (bool) ($data['check_only'] ?? true);
+                    $overwrite = (bool) ($data['overwrite'] ?? false);
+                    $sameYear = (int) $src->academic_year_id === (int) $sem->academic_year_id;
+                    $targets = Classroom::query()->where('academic_year_id', $sem->academic_year_id)->get()->keyBy(fn(Classroom $c): string => Str::lower(trim($c->name)));
+
+                    $nextName = function (string $name) use ($sameYear): ?string {
+                        $n = trim($name);
+                        if ($sameYear || ! preg_match('/^(XII|XI|X)(?=\s|$)(.*)$/iu', $n, $m)) {
+                            return Str::lower($n);
+                        }
+                        $next = ['X' => 'XI', 'XI' => 'XII', 'XII' => null][strtoupper($m[1])] ?? null;
+
+                        return $next ? Str::lower($next . $m[2]) : null;
+                    };
+
+                    $created = $updated = $skipped = $graduated = $badTeacher = 0;
+                    $unmatched = [];
+                    $seen = [];
+
+                    foreach (TeachingAssignment::query()->with(['classroom', 'teacher'])->where('semester_id', $src->id)->get() as $row) {
+                        $key = $row->classroom ? $nextName($row->classroom->name) : null;
+                        if ($key === null) {
+                            $graduated++;
+
+                            continue;
+                        }
+                        $target = $targets[$key] ?? null;
+                        if (! $target) {
+                            $unmatched[$row->classroom->name] = true;
+
+                            continue;
+                        }
+                        if ($row->teacher?->status !== 'aktif') {
+                            $badTeacher++;
+
+                            continue;
+                        }
+                        $uniq = $target->id . '|' . $row->subject_id;
+                        if (isset($seen[$uniq])) {
+                            continue;
+                        }
+                        $seen[$uniq] = true;
+
+                        $ex = TeachingAssignment::query()->where(['semester_id' => $sem->id, 'classroom_id' => $target->id, 'subject_id' => $row->subject_id])->first();
+                        $vals = ['teacher_id' => $row->teacher_id, 'hours' => $row->hours, 'blocks' => $row->blocks];
+
+                        if ($ex && ! $overwrite) {
+                            $skipped++;
+                        } elseif ($ex) {
+                            $check || $ex->update($vals);
+                            $updated++;
+                        } else {
+                            $check || TeachingAssignment::query()->create($vals + ['semester_id' => $sem->id, 'classroom_id' => $target->id, 'subject_id' => $row->subject_id]);
+                            $created++;
+                        }
+                    }
+
+                    $body = ($check ? 'Hasil pemeriksaan (belum disimpan): ' : 'Tersimpan: ') . "{$created} baru, {$updated} diperbarui, {$skipped} dilewati (sudah ada)."
+                        . ($graduated ? "\n{$graduated} baris kelas XII tidak disalin." : '')
+                        . ($badTeacher ? "\n{$badTeacher} baris dilewati karena gurunya tidak aktif." : '')
+                        . ($unmatched ? "\nKelas tidak ditemukan di tahun ajaran ini: " . implode(', ', array_slice(array_keys($unmatched), 0, 8)) . (count($unmatched) > 8 ? ' …' : '') : '');
+
+                    Notification::make()->title($check ? 'Siap disalin' : 'Salin selesai')->body($body)->color($unmatched || $badTeacher ? 'warning' : 'success')->persistent()->send();
+                }),
+
             Action::make('fromSchedule')->label('Ambil dari Jadwal Pelajaran')->icon('heroicon-o-arrow-path')->color('gray')
                 ->modalHeading('Isi beban mengajar dari jadwal yang sudah ada')
                 ->modalDescription('Jumlah jam per minggu dihitung dari jadwal pelajaran semester berjalan (kelas + mapel + guru). Data beban yang sudah ada tidak diubah, kecuali kamu memilih menimpanya.')

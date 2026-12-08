@@ -59,9 +59,27 @@ class AdminPanelProvider extends PanelProvider
                 // tidak hilang: ditaruh di grup "Lainnya" paling bawah.
                 $layout = [
                     'Data Master' => ['Siswa', 'Guru', 'Kelas', 'Wali Kelas', 'Jurusan', 'Tahun Ajaran', 'Persetujuan Foto', 'Template Kartu', 'Perbaikan Data', 'Kualitas Data'],
-                    'Akademik' => ['Kalender Akademik', 'Semester', 'Jam Pelajaran', 'Mata Pelajaran', 'Kode & Ketersediaan Guru', 'Beban Mengajar', 'Pembuat Jadwal', 'Jadwal Pelajaran', 'Jurnal Guru', 'Pantauan Jurnal', 'Pertanyaan Ulasan Guru', 'Periode Ulasan Guru'],
+                    'Akademik' => [
+                        'Kalender Akademik',
+                        'Semester',
+                        'Jam Pelajaran',
+                        'Mata Pelajaran',
+                        'Kode & Ketersediaan Guru',
+                        'Beban Mengajar',
+                        'Pembuat Jadwal',
+                        'Jadwal Pelajaran',
+                        'Jurnal Guru',
+                        'Pantauan Jurnal',
+                        'Pengecualian Jurnal',
+                        'Rekap Ketidakhadiran Mapel',
+                        'Pertanyaan Ulasan Guru',
+                        'Periode Ulasan Guru',
+                        'Kategori Laporan',
+                        'Jenis Poin',
+                        'Tingkat SP'
+                    ],
                     'Informasi' => ['Pengumuman'],
-                    'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Laporan Absensi'],
+                    'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Penugasan Piket', 'Laporan Absensi'],
                     'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Peran', 'Penugasan Peran', 'Log Aktivitas'],
                 ];
 

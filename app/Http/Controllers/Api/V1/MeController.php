@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Support\GateAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ class MeController extends Controller
             'classrooms' => [],
             'roles' => [],
             'permissions' => [],
+            'gate_duty' => null,
         ];
 
         // Peran & hak akses (Spatie) — dipakai GrisaKAD untuk menentukan menu/fitur yang tampil.
@@ -41,6 +43,11 @@ class MeController extends Controller
             $out['permissions'] = $user->hasRole((string) config('rbac.superadmin', 'superadmin'))
                 ? array_keys((array) config('rbac.permissions'))
                 : $user->getAllPermissions()->pluck('name')->values()->all();
+        }
+
+        // Piket gerbang: siswa/guru yang sedang ditugaskan memindai.
+        if (! in_array($user->account_type, ['staff', 'gate'], true) && ($duty = GateAccess::activeDuty($user))) {
+            $out['gate_duty'] = ['until' => $duty->to_date->toDateString(), 'note' => $duty->note];
         }
 
         if ($user->student_id && ($s = Student::query()->find($user->student_id))) {

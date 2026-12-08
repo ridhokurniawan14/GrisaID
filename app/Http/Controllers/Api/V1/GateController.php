@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\GateAttendance;
 use App\Models\Student;
 use App\Models\StudentPhoto;
+use App\Support\GateAccess;
 use App\Support\GateReportPdf;
 use App\Support\GateReportService;
 use App\Support\GateToken;
@@ -51,7 +52,7 @@ class GateController extends Controller
     public function scan(Request $request): JsonResponse
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
         $request->validate(['token' => ['required', 'string', 'max:200']]);
 
         $uuid = GateToken::verify((string) $request->input('token'));
@@ -68,7 +69,7 @@ class GateController extends Controller
     public function search(Request $request): JsonResponse
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
         $q = trim((string) $request->query('q', ''));
         if (mb_strlen($q) < 3) {
             return response()->json(['data' => []]);
@@ -94,7 +95,7 @@ class GateController extends Controller
     public function manual(Request $request): JsonResponse
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
         $data = $request->validate(['student' => ['required', 'string', 'max:64']]);
 
         $student = Student::query()->where('uuid', $data['student'])->firstOrFail();
@@ -106,7 +107,7 @@ class GateController extends Controller
     public function today(Request $request): JsonResponse
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
 
         $year = AcademicYear::query()->where('is_active', true)->first();
         $rows = DB::table('gate_attendances as a')->join('students as s', 's.id', '=', 'a.student_id')
@@ -133,7 +134,7 @@ class GateController extends Controller
     public function destroyMany(Request $request): JsonResponse
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:500'], 'ids.*' => ['integer']]);
 
         $rows = GateAttendance::query()->whereIn('id', $data['ids'])->whereDate('date', now()->toDateString())
@@ -155,7 +156,7 @@ class GateController extends Controller
     private function officer(Request $request)
     {
         $user = $request->user('api');
-        abort_unless($user && in_array($user->account_type, ['staff', 'gate'], true), 403);
+        abort_unless($user && GateAccess::allows($user), 403, 'Anda tidak sedang bertugas piket.');
 
         return $user;
     }

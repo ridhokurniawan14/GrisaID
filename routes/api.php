@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\V1\JournalMonitorController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\TeacherController;
 use App\Http\Controllers\Api\V1\TeacherReviewController;
+use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\DisciplineController;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/ping', fn(Request $request) => response()->json([
@@ -63,11 +65,43 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('me/journal/history', [JournalController::class, 'history']);
         Route::post('me/journal', [JournalController::class, 'store']);
         Route::get('me/journal/monitor', [JournalMonitorController::class, 'index']);
+        Route::get('me/journal/pdf', [JournalController::class, 'pdf']);
+        Route::get('me/journal/recap', [JournalController::class, 'recap']);
+        Route::get('me/journal/recap/pdf', [JournalController::class, 'recapPdf']);
         Route::get('me/reviews', [TeacherReviewController::class, 'index']);
         Route::post('me/reviews', [TeacherReviewController::class, 'store']);
         Route::get('me/reviews/mine', [TeacherReviewController::class, 'mine']);
         Route::get('me/reviews/overview', [TeacherReviewController::class, 'overview']);
         Route::get('me/reviews/teacher/{id}', [TeacherReviewController::class, 'teacher']);
+
+        Route::prefix('me/reports')->group(function () {
+            Route::get('meta', [ReportController::class, 'meta']);
+            Route::get('students', [ReportController::class, 'students']);
+            Route::get('mine', [ReportController::class, 'mine']);
+            Route::get('homeroom', [ReportController::class, 'homeroom']);
+            Route::get('inbox', [ReportController::class, 'inbox']);
+            Route::post('/', [ReportController::class, 'store']);
+            Route::get('{uuid}', [ReportController::class, 'show']);
+            Route::post('{uuid}/status', [ReportController::class, 'update']);
+            Route::post('{uuid}/notes', [ReportController::class, 'note']);
+            Route::get('{uuid}/files/{id}', [ReportController::class, 'file']);
+            Route::post('purge-rejected', [ReportController::class, 'purgeRejected']);  // taruh SEBELUM '{uuid}'
+            Route::delete('{uuid}', [ReportController::class, 'destroy']);
+        });
+
+        Route::prefix('me/discipline')->group(function () {
+            Route::get('meta', [DisciplineController::class, 'meta']);
+            Route::get('students', [DisciplineController::class, 'students']);
+            Route::get('overview', [DisciplineController::class, 'overview']);
+            Route::get('mine', [DisciplineController::class, 'mine']);
+            Route::get('homeroom', [DisciplineController::class, 'homeroom']);
+            Route::get('students/{uuid}', [DisciplineController::class, 'show']);
+            Route::post('students/{uuid}/letters', [DisciplineController::class, 'issue']);
+            Route::post('records', [DisciplineController::class, 'store']);
+            Route::post('records/{uuid}/void', [DisciplineController::class, 'void']);
+            Route::get('letters/{uuid}/pdf', [DisciplineController::class, 'letterPdf']);
+            Route::get('report/{uuid}/students', [DisciplineController::class, 'reportStudents']);
+        });
     });
     Route::middleware(['auth:api', CheckToken::using('gate:scan'), 'throttle:120,1'])->group(function () {
         Route::post('/gate/scan', [GateController::class, 'scan'])->name('gate.scan');

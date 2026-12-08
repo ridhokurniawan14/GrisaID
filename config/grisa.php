@@ -18,4 +18,6 @@ return [
 
     // Jurnal guru: berapa hari ke belakang masih boleh diisi / diperbaiki.
     'journal_backfill_days' => (int) env('JOURNAL_BACKFILL_DAYS', 7),
+
+    'review_min_responses' => (int) env('REVIEW_MIN_RESPONSES', 1),
 ];
