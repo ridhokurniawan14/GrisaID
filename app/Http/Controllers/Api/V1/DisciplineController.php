@@ -122,7 +122,8 @@ class DisciplineController extends Controller
             return response()->json(['data' => $suggest, 'meta' => ['page' => 1, 'pages' => 1, 'total' => count($suggest), 'size' => count($suggest)], 'suggest_count' => count($suggest)]);
         }
 
-        $base = DB::table('students as s')->where('s.status', StudentStatus::Active->value);
+        $incl = $request->boolean('include_inactive');
+        $base = DB::table('students as s')->when(! $incl, fn ($x) => $x->where('s.status', StudentStatus::Active->value));
         if ($q !== '') {
             abort_if(mb_strlen($q) < 2, 422, 'Ketik minimal 2 huruf.');
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
@@ -131,13 +132,13 @@ class DisciplineController extends Controller
             $base->joinSub(Discipline::totalsQuery(), 't', 't.student_id', '=', 's.id')->where('t.pts', '>', 0);
         }
 
-        $page = $base->orderByRaw('coalesce(t.pts, 0) desc')->orderBy('s.full_name')->paginate($per, ['s.id', 's.uuid', 's.full_name', DB::raw('coalesce(t.pts, 0) as pts')]);
+        $page = $base->orderByRaw('coalesce(t.pts, 0) desc')->orderBy('s.full_name')->paginate($per, ['s.id', 's.uuid', 's.full_name', 's.status', DB::raw('coalesce(t.pts, 0) as pts')]);
         $ids = collect($page->items())->pluck('id');
         $st = Discipline::status($ids);
         $cls = Discipline::classes($ids);
 
         return response()->json([
-            'data' => collect($page->items())->map(fn ($r): array => ['uuid' => $r->uuid, 'name' => $r->full_name, 'class' => $cls[$r->id] ?? null] + collect($st[$r->id])->only(['total', 'level', 'needs_letter'])->all())->values(),
+            'data' => collect($page->items())->map(fn ($r): array => ['uuid' => $r->uuid, 'name' => $r->full_name, 'class' => $cls[$r->id] ?? null, 'inactive' => $r->status !== StudentStatus::Active->value, 'status_label' => $r->status !== StudentStatus::Active->value ? Str::headline((string) $r->status) : null] + collect($st[$r->id])->only(['total', 'level', 'needs_letter'])->all())->values(),
             'meta' => ['page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total(), 'size' => $per],
             'suggest_count' => count($suggest),
         ]);
@@ -158,7 +159,7 @@ class DisciplineController extends Controller
 
         return response()->json(['data' => [
             'student' => ['uuid' => $s->uuid, 'name' => $s->full_name, 'nisn' => $s->nisn, 'class' => Discipline::classes(collect([$s->id]))[$s->id] ?? null],
-            'role' => $role, 'can_manage' => $this->manage($u),
+            'role' => $role, 'can_manage' => $this->manage($u), 'inactive' => ($s->status instanceof \BackedEnum ? $s->status->value : (string) $s->status) !== StudentStatus::Active->value,
             'total' => $st['total'], 'level' => $st['level'], 'needs_letter' => $st['needs_letter'], 'suggested_level_id' => $st['level_id'],
             'levels' => $this->view($u) ? DB::table('discipline_levels')->orderBy('min_points')->get(['id', 'name', 'min_points']) : [],
             'records' => $records,
@@ -297,14 +298,14 @@ class DisciplineController extends Controller
         $rows = DB::table('students as s')->join('student_enrollments as e', function ($j) use ($year): void {
             $j->on('e.student_id', '=', 's.id')->where('e.academic_year_id', $year->id);
         })->join('homeroom_assignments as h', 'h.classroom_id', '=', 'e.classroom_id')->join('classrooms as c', 'c.id', '=', 'e.classroom_id')
-            ->joinSub(Discipline::totalsQuery(), 't', 't.student_id', '=', 's.id')->where('h.teacher_id', $u->teacher_id)->where('s.status', StudentStatus::Active->value)->where('t.pts', '>', 0)
-            ->orderByDesc('t.pts')->limit(100)->get(['s.id', 's.uuid', 's.full_name', 'c.name as class', 't.pts']);
+            ->joinSub(Discipline::totalsQuery(), 't', 't.student_id', '=', 's.id')->where('h.teacher_id', $u->teacher_id)->when(! $request->boolean('include_inactive'), fn ($x) => $x->where('s.status', StudentStatus::Active->value))->where('t.pts', '>', 0)
+            ->orderByDesc('t.pts')->limit(100)->get(['s.id', 's.uuid', 's.full_name', 's.status', 'c.name as class', 't.pts']);
 
         $st = Discipline::status($rows->pluck('id'));
         $recs = DB::table('discipline_records')->whereIn('student_id', $rows->pluck('id'))->whereNull('voided_at')->orderByDesc('occurred_on')->orderByDesc('id')->get(['student_id', 'kind', 'type_name', 'points', 'occurred_on'])->groupBy('student_id');
 
         return response()->json(['data' => $rows->map(fn ($r): array => [
-            'uuid' => $r->uuid, 'name' => $r->full_name, 'class' => $r->class, 'total' => $st[$r->id]['total'], 'level' => $st[$r->id]['level'],
+            'uuid' => $r->uuid, 'name' => $r->full_name, 'class' => $r->class, 'inactive' => $r->status !== StudentStatus::Active->value, 'status_label' => $r->status !== StudentStatus::Active->value ? Str::headline((string) $r->status) : null, 'total' => $st[$r->id]['total'], 'level' => $st[$r->id]['level'],
             'records' => ($recs[$r->id] ?? collect())->take(8)->values(),
         ])->values()]);
     }

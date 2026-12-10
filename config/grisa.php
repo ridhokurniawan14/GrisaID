@@ -20,4 +20,6 @@ return [
     'journal_backfill_days' => (int) env('JOURNAL_BACKFILL_DAYS', 7),
 
     'review_min_responses' => (int) env('REVIEW_MIN_RESPONSES', 1),
+
+    'pg_bin' => env('PG_BIN_PATH'),
 ];

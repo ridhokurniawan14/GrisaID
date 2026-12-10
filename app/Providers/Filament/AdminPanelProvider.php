@@ -80,7 +80,7 @@ class AdminPanelProvider extends PanelProvider
                     ],
                     'Informasi' => ['Pengumuman'],
                     'Kehadiran' => ['Absensi Gerbang', 'Petugas Gerbang', 'Penugasan Piket', 'Laporan Absensi'],
-                    'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Peran', 'Penugasan Peran', 'Log Aktivitas'],
+                    'Pengaturan' => ['Identitas Sekolah', 'Akun Login', 'Peran', 'Penugasan Peran', 'Log Aktivitas', 'Cadangan Data'],
                 ];
 
                 $all = collect([...$panel->getResources(), ...$panel->getPages()])
